@@ -69,7 +69,7 @@ td small{display:block;color:var(--dim);font-size:14px}
 .maps{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:4px;height:calc(100vh - 54px);min-height:560px}
 .view{position:relative;overflow:hidden;background:#141713;border-right:1px solid var(--line);touch-action:none;cursor:grab;background-image:linear-gradient(#1d201b 1px,transparent 0),linear-gradient(90deg,#1d201b 1px,transparent 0);background-size:40px 40px}
 .view.drag{cursor:grabbing}
-.view img{position:absolute;pointer-events:none;user-select:none;max-width:none}
+.view>img{position:absolute;pointer-events:none;user-select:none;max-width:none}
 .view canvas{position:absolute;inset:0;width:100%;height:100%}
 .zoom{position:absolute;right:10px;top:10px;display:grid;gap:4px}.zoom button{width:44px;padding:0;font-size:20px}
 .floors{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 20px)}
