@@ -392,16 +392,18 @@ async function seasonPage(live) {
   ${DB.mode === 'pvp-season' ? '' : '<div class="row"><button id="sm">Включить сезонный режим сайта</button><span class="dim">Карты, квесты и цены станут сезонными</span></div>'}
   ${N ? `<h3>Что нужно знать</h3><div class="cards">${N.list.map(x => `<div class="panel"><b>${esc(x[0])}</b><p style="margin:6px 0 0" class="dim">${esc(x[1])}</p></div>`).join('')}</div>` : ''}
   <h3>Общие модификаторы, действуют на всех</h3><div class="cards">${s.common.map(p => `<div class="it panel">${pic(p)}<div>${esc(p.n)}<small>${esc(p.d)}</small></div></div>`).join('')}</div>
-  <h3>Подбор личных модификаторов</h3><p class="dim">Полезные тратят очки, вредные дают. Итог должен быть не меньше нуля. Нажимайте на модификаторы: сайт посчитает баланс и отметит несовместимые.</p>
-  <div class="bal" id="bl"></div><div class="row" id="fl">${[['', 'Все'], ['-', 'Полезные'], ['+', 'Вредные'], ['*', 'Выбранные']].map(x => `<button data-f="${x[0]}">${x[1]}</button>`).join('')}<button id="cl">Очистить</button></div><div class="cards perks" id="pk"></div>
+  <h3>Подбор личных модификаторов</h3><p class="dim"><b class="up">Положительные</b> помогают и тратят очки, <b class="down">отрицательные</b> мешают и дают очки. Итог должен быть не меньше нуля. Нажимайте на модификаторы: сайт посчитает баланс и отметит несовместимые.</p>
+  <div class="bal" id="bl"></div><div class="row" id="fl">${[['', 'Все'], ['-', 'Положительные'], ['+', 'Отрицательные'], ['*', 'Выбранные']].map(x => `<button data-f="${x[0]}">${x[1]}</button>`).join('')}<button id="cl">Очистить</button></div><div class="cards perks" id="pk"></div>
   ${N ? `<p class="dim" style="margin-top:18px">Источники: ${N.src.filter(x => x[1].startsWith('https://')).map(x => `<a href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join(', ')}, tarkov.dev. ${esc(N.foot)}</p>` : ''}</div>`;
   if ($('#sm')) $('#sm').onclick = () => { DB.setMode('pvp-season'); route(); };
   const clash = p => [...pick].filter(i => i !== p.id && (p.ex.includes(i) || by[i].ex.includes(p.id)));
   function draw() {
     const sum = [...pick].reduce((a, i) => a + by[i].pt, 0);
-    $('#bl').innerHTML = `<b class="${sum < 0 ? 'down' : 'up'}">Баланс: ${pt(sum)}</b> <span>${pick.size ? sum < 0 ? `Не хватает ${-sum}: добавьте вредные модификаторы` : 'Набор подходит' : 'Пока ничего не выбрано'}</span>`;
+    $('#bl').innerHTML = `<b class="${sum < 0 ? 'down' : 'up'}">Баланс: ${pt(sum)}</b> <span>${pick.size ? sum < 0 ? `Не хватает ${-sum}: добавьте отрицательные модификаторы` : 'Набор подходит' : 'Пока ничего не выбрано'}</span>`;
     $$('#fl [data-f]').forEach(b => b.classList.toggle('on', b.dataset.f === f));
-    $('#pk').innerHTML = s.own.filter(p => !f || (f === '*' ? pick.has(p.id) : f === '-' ? p.pt < 0 : p.pt > 0)).sort((a, b) => a.pt - b.pt || a.n.localeCompare(b.n, 'ru')).map(p => { const c = pick.has(p.id) ? [] : clash(p); return `<button class="it perk ${pick.has(p.id) ? 'on' : ''}" data-p="${p.id}" aria-pressed="${pick.has(p.id)}" ${c.length ? 'disabled' : ''}>${pic(p)}<div>${esc(p.n)}<small>${esc(p.d)}${c.length ? `<br>Несовместим: ${c.map(i => esc(by[i].n)).join(', ')}` : ''}</small></div><b class="num ${p.pt < 0 ? 'down' : 'up'}">${pt(p.pt)}</b></button>`; }).join('') || '<p class="dim">Пусто.</p>';
+    const card = p => { const c = pick.has(p.id) ? [] : clash(p); return `<button class="it perk ${p.pt < 0 ? 'good' : 'bad'} ${pick.has(p.id) ? 'on' : ''}" data-p="${p.id}" aria-pressed="${pick.has(p.id)}" ${c.length ? 'disabled' : ''}>${pic(p)}<div>${esc(p.n)}<small>${esc(p.d)}${c.length ? `<br>Несовместим: ${c.map(i => esc(by[i].n)).join(', ')}` : ''}</small></div><b class="num">${pt(p.pt)}</b></button>`; };
+    // Знак в базе это цена: минус у положительных (тратят очки), плюс у отрицательных (дают)
+    $('#pk').innerHTML = [['-', 'Положительные', 'up', 'тратят очки'], ['+', 'Отрицательные', 'down', 'дают очки']].map(([k, n, c, t]) => { const L = s.own.filter(p => (k === '-') === p.pt < 0 && (!f || f === k || f === '*' && pick.has(p.id))).sort((a, b) => Math.abs(b.pt) - Math.abs(a.pt) || a.n.localeCompare(b.n, 'ru')); return L.length ? `<h4 class="${c}">${n}: ${L.length}<small>${t}</small></h4>` + L.map(card).join('') : ''; }).join('') || '<p class="dim">Пусто.</p>';
   }
   const keep = () => { DB.store.set('tk_perks_' + s.id, [...pick]); draw(); };
   $('#pk').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { const i = b.dataset.p; pick.has(i) ? pick.delete(i) : pick.add(i); keep(); } };
