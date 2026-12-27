@@ -128,7 +128,7 @@ function history(id) {
   hist[k] = { t: Date.now(), p };
   return p;
 }
-function change24(pts) {
+function change24(pts, now) {
   const last = pts.at(-1);
   if (!last || Date.now() - last.t > 2 * 864e5) return null;
   const goal = last.t - 864e5;
@@ -136,7 +136,8 @@ function change24(pts) {
   let best = null;
   for (const x of pts) if (x !== last && (!best || Math.abs(x.t - goal) < Math.abs(best.t - goal))) best = x;
   if (!best || !v(best) || Math.abs(best.t - goal) > 6 * 36e5) return null;
-  return { from: v(best), to: v(last), pct: (v(last) - v(best)) / v(best) * 100 };
+  const to = now || v(last);
+  return { from: v(best), to, pct: (to - v(best)) / v(best) * 100 };
 }
 
 window.DB = {

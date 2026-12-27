@@ -224,7 +224,7 @@ async function marketPage(live) {
   function pump() {
     while (act < 5 && q.length) {
       const el = q.shift(); if (!el.isConnected) continue; act++;
-      DB.history(el.dataset.h).then(p => { const c = DB.change24(p); el.innerHTML = c ? pct(c.pct) + `<small class="num">было ${rub(c.from)}</small>` : '<span class="dim">нет данных</span>'; }).catch(() => el.innerHTML = '<span class="dim">нет данных</span>').finally(() => { act--; pump(); });
+      DB.history(el.dataset.h).then(p => { const c = DB.change24(p, I.map[el.dataset.h]?.flea); el.innerHTML = c ? pct(c.pct) + `<small class="num">было ${rub(c.from)}</small>` : '<span class="dim">нет данных</span>'; }).catch(() => el.innerHTML = '<span class="dim">нет данных</span>').finally(() => { act--; pump(); });
     }
   }
   function draw() {
