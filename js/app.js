@@ -1,5 +1,6 @@
 /* Страницы сайта */
 (() => {
+if (window.STOP) return;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nf = new Intl.NumberFormat('ru-RU'), rub = n => n ? nf.format(Math.round(n)) + ' ₽' : '—';
@@ -23,6 +24,8 @@ const PAGES = [
 ];
 $('#nav').innerHTML = PAGES.map(p => `<a href="#${p[0]}">${p[1]}</a>`).join('');
 
+$('#dock').innerHTML = [...PAGES.slice(0, 4), ['home', 'Ещё', '', '<path d="M14 24h56M14 42h56M14 60h56"/>']].map(p => `<a href="#${p[0]}"><svg viewBox="0 0 84 84" aria-hidden="true">${p[3]}</svg>${p[1]}</a>`).join('');
+
 const loading = t => app.innerHTML = `<div class="load">${t || 'Загружаю данные'}<i></i></div>`;
 function fail(e) {
   console.error(e);
@@ -36,6 +39,7 @@ async function route() {
   leave?.(); leave = null;
   const id = location.hash.slice(1) || 'home', me = ++turn, p = PAGES.find(x => x[0] === id);
   $$('#nav a').forEach(a => { const on = a.hash === '#' + id; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); if (on) { const n = a.parentNode; n.scrollLeft += a.getBoundingClientRect().left - n.getBoundingClientRect().left - 60; } });
+  $$('#dock a').forEach(a => a.classList.toggle('on', a.hash === '#' + id || a.hash === '#home' && !PAGES.slice(0, 4).some(x => x[0] === id)));
   $$('.mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === DB.mode));
   document.title = (p ? p[1] + ' · ' : '') + 'Полевой журнал';
   scrollTo(0, 0);
@@ -359,5 +363,6 @@ async function craftsPage(live) {
 const VIEW = { home, maps: mapsPage, quests: questsPage, market: marketPage, hideout: hideoutPage, keys: keysPage, ammo: ammoPage, bosses: bossesPage, crafts: craftsPage };
 $$('.mode button').forEach(b => b.onclick = () => { if (b.dataset.mode !== DB.mode) { DB.setMode(b.dataset.mode); route(); } });
 addEventListener('hashchange', route);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 route();
 })();

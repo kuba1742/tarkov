@@ -49,7 +49,7 @@ class MapView {
   draw() { cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(() => this.paint()); }
   paint() {
     if (!this.ready) return;
-    const { s, ox, oy } = this, W = this.el.clientWidth, H = this.el.clientHeight, D = devicePixelRatio || 1, g = this.g;
+    const { s, ox, oy } = this, W = this.el.clientWidth, H = this.el.clientHeight, D = Math.min(devicePixelRatio || 1, 2), g = this.g;
     for (const { i, b, floor } of this.imgs) {
       const on = floor < 0 || floor === this.floor; i.style.display = on ? '' : 'none'; if (!on) continue;
       i.style.opacity = floor < 0 && this.floor >= 0 ? .35 : 1;
@@ -68,15 +68,18 @@ class MapView {
       if (m.t && z > (m.big ? 1.6 : 5)) { g.font = '13px Play,Tahoma,sans-serif'; g.lineWidth = 3.5; g.strokeStyle = '#0a0b09'; g.strokeText(m.t, x, y + R + 9); g.fillStyle = m.c; g.fillText(m.t, x, y + R + 9); }
     }
     g.globalAlpha = 1;
+    const busy = [];
     if (this.labels !== false) for (const [x, zz, t, big] of this.cfg.lb) {
       if (!big && z < 4 || z < 1.3) continue;
       const [a, b] = this.proj(x, zz), px = a * s + ox, py = b * s + oy;
-      g.font = '700 14px Play,Tahoma,sans-serif'; g.lineWidth = 4; g.strokeStyle = '#0a0b09cc'; g.strokeText(t, px, py); g.fillStyle = '#f0ead2'; g.fillText(t, px, py);
+      g.font = '700 14px Play,Tahoma,sans-serif'; const w = g.measureText(t).width / 2 + 4;
+      if (px + w < 0 || px - w > W || busy.some(q => Math.abs(q[0] - px) < q[2] + w && Math.abs(q[1] - py) < 17)) continue; busy.push([px, py, w]);
+      g.lineWidth = 4; g.strokeStyle = '#0a0b09cc'; g.strokeText(t, px, py); g.fillStyle = '#f0ead2'; g.fillText(t, px, py);
     }
     this.onMove?.();
   }
   at(x, y) {
-    let best = null, d = 18 ** 2;
+    let best = null, d = (matchMedia('(pointer:coarse)').matches ? 26 : 18) ** 2;
     for (const m of this.marks) { const q = (m.x * this.s + this.ox - x) ** 2 + (m.y * this.s + this.oy - y) ** 2 - (m.fl === this.floor ? 30 : 0); if (q < d) { d = q; best = m; } }
     return best;
   }

@@ -19,9 +19,23 @@ async function withLang(name, en = true) {
   const [d, ru, e] = await Promise.all([raw(base), raw(base + '_ru'), en ? raw(base + '_en') : { data: {} }]);
   return [d.data, k => k == null ? '' : ru.data[k] ?? e.data[k] ?? k];
 }
-function once(name, fn) {
-  const k = mode + ':' + name;
-  return cache[k] ??= fn().catch(e => { delete cache[k]; throw e; });
+// Готовые данные хранятся в браузере: повторный вход быстрее и почти не тратит мобильный трафик
+const FRESH = { items: 6e5, traders: 3e5, crafts: 36e5, barters: 36e5 };
+const base = new Promise(done => {
+  setTimeout(done, 1500);
+  try { const r = indexedDB.open('journal', 1); r.onupgradeneeded = () => r.result.createObjectStore('d'); r.onsuccess = () => done(r.result); r.onerror = () => done(); } catch { done(); }
+});
+async function disk(k, v) {
+  const b = await base; if (!b) return;
+  return new Promise(done => { try { const s = b.transaction('d', v ? 'readwrite' : 'readonly').objectStore('d'), r = v ? s.put(v, k) : s.get(k); r.onsuccess = () => done(r.result); r.onerror = () => done(); } catch { done(); } });
+}
+function once(name, fn, force) {
+  const k = mode + ':' + name, dk = '2:' + k;
+  return cache[k] ??= (async () => {
+    const old = await disk(dk);
+    if (old && !force && Date.now() - old.t < (FRESH[name] || 216e5)) return old.d;
+    try { const d = await fn(); disk(dk, { t: Date.now(), d }); return d; } catch (e) { if (old && !force) return old.d; throw e; }
+  })().catch(e => { delete cache[k]; throw e; });
 }
 const pretty = s => (s || '').replace(/-/g, ' ');
 
@@ -30,7 +44,7 @@ const traders = () => once('traders', async () => {
   return Object.fromEntries(Object.values(d).map(x => [x.id, { id: x.id, name: t(x.name), key: x.normalizedName, img: x.imageLink, reset: x.resetTime }]));
 });
 
-const items = () => once('items', async () => {
+const items = force => once('items', async () => {
   const [[d, t], tr] = await Promise.all([withLang('items', false), traders()]);
   const out = {}, flea = d.fleaMarket || {};
   for (const x of Object.values(d.items)) {
@@ -54,7 +68,7 @@ const items = () => once('items', async () => {
   if (rub) Object.assign(rub, { flea: 1, val: 1, slots: 1 });
   const cats = Object.values(d.handbookCategories || {}).map(c => ({ id: c.id, name: t(c.name), parent: c.parent || null }));
   return { map: out, list: Object.values(out), cats, fleaLevel: flea.minPlayerLevel };
-});
+}, force);
 
 const maps = () => once('maps', async () => {
   const [d, t] = await withLang('maps');
@@ -144,6 +158,6 @@ window.DB = {
   store, traders, items, maps, tasks, hideout, crafts, barters, status, history, change24,
   get mode() { return mode; },
   setMode(m) { mode = m; store.set('tk_mode', m); },
-  refreshItems() { delete cache[mode + ':items']; return items(); }
+  refreshItems() { delete cache[mode + ':items']; return items(true); }
 };
 })();
