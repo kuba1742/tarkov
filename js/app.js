@@ -219,11 +219,13 @@ async function questsPage(live) {
 /* ---------- Барахолка ---------- */
 async function marketPage(live) {
   loading('Запрашиваю цены');
-  let I = await DB.items(); if (!live()) return;
+  let I = await DB.items(), N = null;
+  if (DB.mode === 'pvp-season') { const [s, raw] = await Promise.all([DB.season(), notes()]).catch(() => []); if (raw && raw.id === s.id) N = raw; }
+  if (!live()) return;
   const f = { q: '', cat: '', sort: 'val', n: 40 }, kids = {}; for (const c of I.cats) (kids[c.parent || ''] ??= []).push(c);
   const used = new Set(I.list.flatMap(i => i.cats));
   app.innerHTML = `<div class="wrap"><h1>Барахолка</h1><p class="lead">Последняя цена, изменение за 24 часа, покупка и скупка у торговцев. Комиссия барахолки не вычтена. Нажмите на предмет, чтобы увидеть график.</p>
-  ${DB.mode === 'pvp-season' ? '<div class="note">В начале сезона барахолка закрыта. Она откроется, когда игроки вместе выполнят глобальное задание Миротворца, и торговля пойдёт за евро. Поэтому цен пока мало, здесь они пересчитаны в рубли. Цены торговцев показаны полностью.</div>' : ''}
+  ${N && N.market ? `<div class="note">${esc(N.market)}</div>` : ''}
   <div class="filters"><input type="search" id="q" placeholder="Поиск: LEDX, графическая карта, ключ" aria-label="Поиск предмета"><select id="ct" aria-label="Категория"><option value="">Все категории</option>${(kids[''] || []).filter(c => used.has(c.id)).sort((a, b) => a.name.localeCompare(b.name, 'ru')).map(c => `<option value="${c.id}">${esc(c.name)}</option>${(kids[c.id] || []).filter(k => used.has(k.id)).map(k => `<option value="${k.id}">— ${esc(k.name)}</option>`).join('')}`).join('')}</select>
   <select id="so" aria-label="Сортировка"><option value="val">Сначала дорогие</option><option value="slot">Дороже за ячейку</option><option value="up">Подорожали за 48 ч</option><option value="down">Подешевели за 48 ч</option><option value="flip">Выгоднее сдать торговцу</option></select><button id="rf">Обновить</button></div>
   <p class="dim" id="up"></p><table class="stack"><thead><tr><th>Предмет</th><th class="num">Барахолка</th><th class="num">За 24 часа</th><th class="num">Купить у торговца</th><th class="num">Продать торговцу</th><th>Где выгоднее продать</th></tr></thead><tbody id="tb"></tbody></table><p style="margin-top:12px"><button id="mr">Показать ещё</button></p></div><dialog id="dg"></dialog>`;
@@ -366,29 +368,20 @@ async function craftsPage(live) {
 
 /* ---------- Сезон ---------- */
 const left = t => { const d = Math.ceil((t - Date.now()) / 864e5), a = d % 10, b = d % 100; return d < 1 ? 'меньше дня' : d + (a === 1 && b !== 11 ? ' день' : a > 1 && a < 5 && (b < 12 || b > 14) ? ' дня' : ' дней'); };
-// Текст относится к одному сезону: когда в базе появится следующий, блок скроется сам
-const NOTES = { '6ae4930d8814ccf1cd045e5b': { start: '26 декабря 2026', patch: '1.4.0.0', list: [
-  ['Персонаж с нуля', 'Для сезона создаётся отдельный персонаж на отдельных серверах. Основные персонажи PvP и PvE не сбрасываются.'],
-  ['Бойцы ООН на картах', 'ЧВК они не трогают, пока вы не зашли в их закрытую зону, не вскрыли их тайник, не проигнорировали предупреждение и не напали. По Диким стреляют сразу.'],
-  ['Выходы', 'Часть выходов открывается позже, для части нужно выполнить условие. Проверьте выход до рейда.'],
-  ['Барахолка', 'Закрыта, пока игроки сообща не выполнят глобальное задание Миротворца. Потом торговля идёт за евро, ограничений на выставление предметов меньше.'],
-  ['Страховка', 'Недоступна. Исключение одно: личный модификатор «Страховка Миротворца».'],
-  ['Дефицит', 'Медицины, еды, больших рюкзаков и взрывчатки мало. Часть продаёт Миротворец.'],
-  ['Боевой пропуск', 'Бесплатный, 11 страниц наград. Прогресс общий для PvP, PvE и сезона. Награды открываются за документы TerraGroup: их находят в рейдах и получают за сезонные задания.'],
-  ['Новое в обновлении', 'Карта «Конец пути», босс Поводырь, винтовки FAMAS и HK G3, GPS-навигатор, снаряжение магазинов на ходу.']],
-  src: [['Официальный анонс в Steam', 'https://steamcommunity.com/app/3932890/announcements/?l=russian'], ['Вики игры', 'https://escapefromtarkov.fandom.com/wiki/Season_2:_UNTAR_Control']] } };
+// Тексты о сезоне лежат в season.json. Они относятся к одному сезону: для другого id блок не показывается
+let nt; const notes = () => nt ??= fetch('season.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
 async function seasonPage(live) {
   loading('Читаю сводку');
-  const s = await DB.season(); if (!live()) return; const N = NOTES[s.id], by = Object.fromEntries(s.own.map(p => [p.id, p]));
+  const [s, raw] = await Promise.all([DB.season(), notes()]); if (!live()) return; const N = raw && raw.id === s.id ? raw : null, by = Object.fromEntries(s.own.map(p => [p.id, p]));
   let pick = new Set(DB.store.get('tk_perks_' + s.id, []).filter(i => by[i])), f = '';
   const pic = p => `<img class="ic" loading="lazy" alt="" src="${url(p.img)}" onerror="this.onerror=null;this.src='${BLANK}'">`, pt = n => (n > 0 ? '+' : '') + n;
-  app.innerHTML = `<div class="wrap"><h1>Сезон ${esc(s.name)}</h1><p class="lead">${N ? `Начался ${N.start} с обновлением ${N.patch}. ` : ''}Окончание по данным базы: ${new Date(s.end).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}, осталось ${left(s.end)}.</p>
+  app.innerHTML = `<div class="wrap"><h1>Сезон ${esc(s.name)}</h1><p class="lead">${N ? `Начался ${esc(N.start)} с обновлением ${esc(N.patch)}. ` : ''}${N && N.end ? `Окончание: ${esc(N.end)}` : `Окончание по данным базы: ${new Date(s.end).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}, осталось ${left(s.end)}`}.${N ? ` Сведения обновлены ${esc(N.updated)}.` : ''}</p>
   ${DB.mode === 'pvp-season' ? '' : '<div class="row"><button id="sm">Включить сезонный режим сайта</button><span class="dim">Карты, квесты и цены станут сезонными</span></div>'}
-  ${N ? `<h3>Что нужно знать</h3><div class="cards">${N.list.map(x => `<div class="panel"><b>${x[0]}</b><p style="margin:6px 0 0" class="dim">${x[1]}</p></div>`).join('')}</div>` : ''}
+  ${N ? `<h3>Что нужно знать</h3><div class="cards">${N.list.map(x => `<div class="panel"><b>${esc(x[0])}</b><p style="margin:6px 0 0" class="dim">${esc(x[1])}</p></div>`).join('')}</div>` : ''}
   <h3>Общие модификаторы, действуют на всех</h3><div class="cards">${s.common.map(p => `<div class="it panel">${pic(p)}<div>${esc(p.n)}<small>${esc(p.d)}</small></div></div>`).join('')}</div>
   <h3>Подбор личных модификаторов</h3><p class="dim">Полезные тратят очки, вредные дают. Итог должен быть не меньше нуля. Нажимайте на модификаторы: сайт посчитает баланс и отметит несовместимые.</p>
   <div class="bal" id="bl"></div><div class="row" id="fl">${[['', 'Все'], ['-', 'Полезные'], ['+', 'Вредные'], ['*', 'Выбранные']].map(x => `<button data-f="${x[0]}">${x[1]}</button>`).join('')}<button id="cl">Очистить</button></div><div class="cards perks" id="pk"></div>
-  ${N ? `<p class="dim" style="margin-top:18px">Источники: ${N.src.map(x => `<a href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a>`).join(', ')}, tarkov.dev. Отдельных сезонных заданий ООН в базе пока нет, они появятся в разделе «Квесты» сами.</p>` : ''}</div>`;
+  ${N ? `<p class="dim" style="margin-top:18px">Источники: ${N.src.filter(x => x[1].startsWith('https://')).map(x => `<a href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join(', ')}, tarkov.dev. ${esc(N.foot)}</p>` : ''}</div>`;
   if ($('#sm')) $('#sm').onclick = () => { DB.setMode('pvp-season'); route(); };
   const clash = p => [...pick].filter(i => i !== p.id && (p.ex.includes(i) || by[i].ex.includes(p.id)));
   function draw() {
