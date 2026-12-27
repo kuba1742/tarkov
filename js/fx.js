@@ -14,7 +14,7 @@ ask.innerHTML = 'В вашей системе отключены анимаци�
 function apply() {
   const own = store.get('tk_anim', null); on = own ?? !sys.matches; root.classList.toggle('anim', on); ask.hidden = own !== null || !sys.matches;
   $$('footer [data-anim]').forEach(b => { b.textContent = on ? 'Выключить анимации' : 'Включить анимации'; b.setAttribute('aria-pressed', on); });
-  if (!on) ev.replaceChildren(); snowRun(); plan(true);
+  if (!on) { ev.replaceChildren(); UNTAR.clear(); } snowRun(); WINTER.set(winter, on); plan(true);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-anim]'); if (b) { store.set('tk_anim', b.dataset.anim ? b.dataset.anim === '1' : !on); apply(); } });
 
@@ -92,48 +92,24 @@ function snowRun() { if (!raf) raf = requestAnimationFrame(snowStep); }
 const ev = put('div', 'ev'); document.body.append(ev);
 const add = (html, cls) => { const e = put('div', cls); e.innerHTML = html; ev.append(e); return e; };
 const move = (e, fr, ms, easing = 'linear') => e.animate(fr.map(([x, y]) => ({ transform: `translate(${x}px,${y}px)` })), { duration: ms, easing, fill: 'forwards' }).finished;
-const boot = (x, c) => `<g class="${c}" style="transform-origin:${x}px 122px"><path fill="#5d5648" stroke="#2b271f" stroke-width="1.500" d="M${x - 6} 118h12v20h9q4 0 4 7h-25z"/><path fill="#2b271f" d="M${x - 6} 143h25v4h-25z"/></g>`;
-// Снеговик-дикий: ушанка, разгрузка, рюкзак с добычей и палка вместо ружья
-const MAN = `<svg viewBox="0 0 150 160"><ellipse class="sh" cx="72" cy="150" rx="40" ry="6" fill="#000" opacity=".35"/><g class="bob">${boot(58, 'l1')}${boot(80, 'l2')}
-<path fill="#4d5138" stroke="#23251a" stroke-width="2" d="M14 58q2-14 20-12l10 4v52H22q-10-2-10-16z"/><path fill="#3a3d2b" d="M14 78h26v18H16z"/><path stroke="#c9b27a" stroke-width="5" stroke-linecap="round" d="M22 46l-6-18"/><path fill="#8b8d80" d="M28 30h9v16h-9z"/>
-<circle cx="70" cy="98" r="33" fill="#e3e9e8"/><path fill="#b9c4c4" d="M41 114q30 26 58 0-10 17-29 17t-29-17z"/><circle cx="70" cy="66" r="23" fill="#eaefee"/>
-<path fill="#5a5d3e" stroke="#2b2d1e" stroke-width="1.500" d="M50 56h42l5 28H46z"/><g fill="#474a31" stroke="#2b2d1e"><path d="M50 68h11v15H50zM64 68h11v15H64zM78 68h11v15H78z"/></g><path stroke="#2b2d1e" stroke-width="4" d="M54 58l-4-12M88 58l4-12"/>
-<path class="scf" fill="#8f3a2c" d="M50 47q20 10 42 0v8q-20 9-42 0zM52 52l-26 8 4 9 26-9z"/>
-<circle cx="72" cy="34" r="18" fill="#eef2f1"/><circle cx="78" cy="31" r="2.500" fill="#15160f"/><circle cx="87" cy="31" r="2.500" fill="#15160f"/><path fill="#d9742e" d="M83 35l22 4-22 4z"/><path fill="none" stroke="#15160f" stroke-width="2" stroke-dasharray="2 3" d="M75 43q6 4 12 1"/>
-<path fill="#5b4632" stroke="#2c2118" stroke-width="1.500" d="M52 24q4-20 22-19 17 1 18 17l-1 5H53z"/><path fill="#7a6148" d="M70 12h24q3 8 1 15H70z"/><path fill="#5b4632" stroke="#2c2118" stroke-width="1.500" d="M53 24h11v24q-10 2-11-6z"/><path fill="#a33a2a" d="M83 14l2 4 4 .5-3 3 1 4-4-2-4 2 1-4-3-3 4-.5z"/>
-<path stroke="#4b3a28" stroke-width="5" stroke-linecap="round" d="M92 74l24 8M52 74l34 16"/><path stroke="#6b5236" stroke-width="6" stroke-linecap="round" d="M74 96l66-26"/><path stroke="#4b3a28" stroke-width="4" d="M118 79l6 12"/></g>
-<g class="wow"><circle cx="116" cy="20" r="14" fill="#c9b27a"/><path fill="#14150f" d="M113 10h6l-1.500 12h-3zM113.500 25h5v5h-5z"/></g></svg>`;
 async function snowman() {
-  const W = innerWidth, e = add(MAN, 'man'), w = e.offsetWidth, m = W * rnd(.3, .55); e.classList.add('run');
+  const W = innerWidth, e = add(WINTER.man, 'man'), w = e.offsetWidth, m = W * rnd(.3, .55); e.classList.add('run');
   await move(e, [[-w, 0], [m, 0]], (m + w) / .17); e.classList.replace('run', 'look'); await wait(1700);
   e.classList.replace('look', 'run'); e.classList.add('fast'); await move(e, [[m, 0], [W + w, 0]], (W + w - m) / .42, 'ease-in'); e.remove();
 }
-const drone = (x, y) => `<g transform="translate(${x} ${y})"><path stroke="#2b2c25" stroke-width="4" d="M-22 0h44"/><path fill="#3a3d33" stroke="#15160f" d="M-11-5h22l-4 12h-14z"/><circle cy="8" r="3" fill="#15160f"/><path stroke="#2b2c25" stroke-width="3" d="M-22-7V2M22-7V2"/><g fill="#d5d1bd" opacity=".55"><ellipse class="rot" cx="-22" cy="-8" rx="17" ry="2"/><ellipse class="rot" cx="22" cy="-8" rx="17" ry="2"/></g><circle class="led" cx="8" cy="1" r="2.200" fill="#ff5a3c"/></g>`;
-// Дед Мороз в бронежилете, сани из оружейного ящика тянут дроны
-const SLED = `<svg viewBox="0 0 470 190"><defs><linearGradient id="bm"><stop stop-color="#ffe9a8" stop-opacity=".6"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></linearGradient></defs>
-<path stroke="#77796a" stroke-width="1.800" fill="none" d="M222 128L322 58M222 128L392 40M222 132L432 90"/>${drone(322, 50)}${drone(392, 32)}${drone(432, 82)}
-<path fill="url(#bm)" d="M226 118l150 10v50z"/>
-<path fill="#5a4a34" stroke="#2c2418" stroke-width="2" d="M24 108q-8-34 22-44 26-6 36 12l8 34z"/><path stroke="#c9b27a" stroke-width="3" d="M42 64l12 8"/><path fill="#6b6e5e" d="M52 48h12v20H52z"/><path fill="#8f3a2c" d="M68 56h14v14H68z"/><path stroke="#c9b27a" stroke-width="2" d="M75 56v14M68 63h14"/>
-<path fill="#9c2f26" stroke="#4a1511" stroke-width="2" d="M112 116l8-50q20-12 42 0l12 50z"/><path fill="#e4e4da" d="M110 108h66v9h-66z"/><path fill="#3f4433" stroke="#1d2016" stroke-width="1.500" d="M122 70h38l3 30h-44z"/><g fill="#2f3326" stroke="#1d2016"><path d="M124 84h10v14h-10zM137 84h10v14h-10zM150 84h10v14h-10z"/></g>
-<path fill="#9c2f26" stroke="#4a1511" stroke-width="2" d="M156 70q14 2 34 22l-8 10q-20-8-30-14z"/><circle cx="187" cy="98" r="6" fill="#3a3427"/>
-<circle cx="144" cy="46" r="15" fill="#c79a78"/><path fill="#ecece4" d="M130 48q14 8 29 0 6 22-8 38-6-8-12-2-10-14-9-36z"/><circle cx="152" cy="43" r="1.900" fill="#15160f"/><circle cx="158" cy="48" r="3" fill="#b3664e"/>
-<path fill="#9c2f26" stroke="#4a1511" stroke-width="1.500" d="M127 34q2-22 20-21 15 2 14 19z"/><path fill="#ecece4" d="M124 31h40v9h-40z"/><path fill="#1d2016" stroke="#6b6e5e" stroke-width="1.500" d="M132 22h26v9h-26z"/><path fill="#8fc0c8" d="M135 24h9v5h-9zM147 24h9v5h-9z"/>
-<path stroke="#6b5236" stroke-width="5" stroke-linecap="round" d="M196 132l-6-96"/><circle class="led2" cx="189" cy="30" r="16" fill="#ffc45e" opacity=".35"/><path fill="#8b8d80" stroke="#2b2c25" d="M182 22h14v16h-14z"/><path fill="#ffe0a0" d="M185 25h8v10h-8z"/>
-<path fill="#5f6b3d" stroke="#2a301a" stroke-width="2" d="M16 108h206v38H16z"/><path stroke="#2a301a" stroke-width="2" d="M16 121h206M16 134h206"/><path fill="#2a301a" d="M34 108h7v38h-7zM196 108h7v38h-7z"/><text x="118" y="135" text-anchor="middle" font-family="Play,sans-serif" font-weight="700" font-size="22" fill="#d5cfa6">С НГ!</text><circle cx="224" cy="122" r="6" fill="#ffe9a8" stroke="#2b2c25" stroke-width="2"/>
-<path stroke="#7c7f72" stroke-width="5" fill="none" stroke-linecap="round" d="M6 166h214q30 0 26-28"/><path stroke="#55564a" stroke-width="4" d="M50 146v20M176 146v20"/></svg>`;
-const DROP = '<svg viewBox="0 0 90 120"><path fill="#6d7352" stroke="#2a301a" stroke-width="2" d="M5 44Q8 4 45 4t40 40q-10-8-20 0-10-8-20 0-10-8-20 0-10-8-20 0z"/><path stroke="#96937f" fill="none" d="M6 44l30 38M45 44v38M84 44L54 82"/><path fill="#5f6b3d" stroke="#2a301a" stroke-width="2" d="M26 82h38v28H26z"/><path fill="#a33a2a" d="M42 82h6v28h-6zM26 93h38v6H26z"/></svg>';
 async function santa() {
-  const W = innerWidth, H = innerHeight, e = add(SLED, 'sled'), w = e.offsetWidth, ms = Math.max(9e3, W * 9), top = Math.max(70, H * .14), P = [];
+  const W = innerWidth, H = innerHeight, e = add(WINTER.sled, 'sled'), w = e.offsetWidth, ms = Math.max(9e3, W * 9), top = Math.max(70, H * .14), P = [];
   for (let i = 0; i <= 12; i++) P.push([-w + (W + 2 * w) * i / 12, top + Math.sin(i * 1.4) * 18 - i * 3]);
-  setTimeout(async () => { if (!e.isConnected) return; const d = add(DROP, 'drop'), x = W * .5 - w * .3, y = top + 60, z = H - d.offsetHeight - (W < 720 ? 66 : 6); await move(d, [[x, y], [x + 26, y + (z - y) * .35], [x + 6, y + (z - y) * .7], [x + 22, z]], 6500, 'ease-out'); await wait(2500); await d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: 'forwards' }).finished; d.remove(); }, ms * .5);
+  setTimeout(async () => { if (!e.isConnected) return; const d = add(WINTER.drop, 'drop'), x = W * .5 - w * .3, y = top + 60, z = H - d.offsetHeight - (W < 720 ? 66 : 6); await move(d, [[x, y], [x + 26, y + (z - y) * .35], [x + 6, y + (z - y) * .7], [x + 22, z]], 6500, 'ease-out'); await wait(2500); await d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: 'forwards' }).finished; d.remove(); }, ms * .5);
   await move(e, P, ms); e.remove();
 }
-let next = Math.random() < .5 ? 0 : 1, timer = 0;
-const play = () => { const f = [santa, snowman][next++ % 2]; return f().catch(() => {}); };
+let next = Math.random() * 3 | 0, timer = 0;
+const play = async () => { const f = [santa, snowman, UNTAR.guards][next++ % 3]; try { if (await f() === false) await play(); } catch {} };
+const idle = () => !ev.children.length && !UNTAR.busy;
 // Первое событие примерно через минуту, дальше раз в 2–5 минут
-function plan(first) { clearTimeout(timer); if (on && winter) timer = setTimeout(() => { if (live() && !ev.children.length && !$('dialog[open]') && !$('iframe', app)) play(); plan(); }, first ? rnd(3e4, 6e4) : rnd(12e4, 3e5)); }
-document.addEventListener('click', e => { if (e.target.closest('.nytree') && live() && !ev.children.length) play(); });
+function plan(first) { clearTimeout(timer); if (on && winter) timer = setTimeout(() => { if (live() && idle() && !$('dialog[open]') && !$('iframe', app)) play(); plan(); }, first ? rnd(3e4, 6e4) : rnd(12e4, 3e5)); }
+document.addEventListener('click', e => { if (e.target.closest('.nytree') && live() && idle()) play(); });
 document.addEventListener('visibilitychange', snowRun); addEventListener('resize', () => winter && garland()); sys.addEventListener?.('change', apply);
-window.FX = { get on() { return on; }, play, winter(v, p) { const ch = v !== winter; winter = v; page = p; if (v) garland(); if (!v || p === 'maps') ev.replaceChildren(); snowRun(); if (ch) plan(true); } };
+window.FX = { bulbs: B, tones: C, get on() { return on; }, play, winter(v, p) { const ch = v !== winter; winter = v; page = p; if (v) garland(); if (!v || p === 'maps') ev.replaceChildren(); if (!v) UNTAR.clear(); snowRun(); if (ch) { WINTER.set(v, on); plan(true); } } };
 apply();
 })();
