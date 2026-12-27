@@ -23,8 +23,20 @@ const PAGES = [
   ['crafts', 'Крафт и бартер', 'Что выгодно делать прямо сейчас', '<path d="M12 72l34-34M40 22a16 16 0 0 1 22-10L50 24l10 10 12-12a16 16 0 0 1-22 22"/>']
 ];
 PAGES.push(['season', 'Сезон', 'Правила, награды и подбор модификаторов', '<path d="M42 8l28 10v24q0 22-28 34-28-12-28-34V18zM30 42l9 9 16-18"/>']);
+PAGES.push(['videos', 'Видеообзоры', 'Ролики по PvP, PvE и сезону', '<path d="M8 16h68v44H8zM36 28l16 10-16 10zM24 72h36"/>'],
+  ['guide', 'Новичкам', 'Пошаговые гайды с картинками', '<path d="M42 20q-14-10-32-8v52q18-2 32 8 14-10 32-8V12q-18-2-32 8zM42 20v52"/>']);
 const cfgOf = k => MAPS[k] || Object.values(MAPS).find(c => c.alt.includes(k));
 $('#nav').innerHTML = PAGES.map(p => `<a href="#${p[0]}">${p[1]}</a>`).join('');
+$('#menu').innerHTML = $('#nav').innerHTML;
+// Разделы, которым не хватило места в строке, уходят в меню «Ещё»
+function fit() {
+  const nav = $('#nav'), L = $$('a', nav), more = $('#more'); L.forEach(a => a.hidden = false); more.hidden = true;
+  if (nav.scrollWidth > nav.clientWidth) { more.hidden = false; const W = nav.clientWidth; let x = 0; L.forEach(a => a.w = a.offsetWidth); L.forEach(a => { x += a.w; a.hidden = x > W; }); }
+  $$('#menu a').forEach((a, i) => { a.hidden = !L[i].hidden; }); const h = L.find(a => a.hidden && a.classList.contains('on')); more.classList.toggle('on', !!h); more.firstChild.data = (h ? h.textContent : 'Ещё') + ' ';
+}
+const shut = () => { $('#menu').hidden = true; $('#more').setAttribute('aria-expanded', false); };
+$('#more').onclick = e => { e.stopPropagation(); const o = $('#menu').hidden; $('#menu').hidden = !o; $('#more').setAttribute('aria-expanded', o); };
+document.addEventListener('click', shut); addEventListener('keydown', e => e.key === 'Escape' && shut()); addEventListener('resize', fit); document.fonts?.addEventListener?.('loadingdone', fit);
 
 $('#dock').innerHTML = [...PAGES.slice(0, 4), ['home', 'Ещё', '', '<path d="M14 24h56M14 42h56M14 60h56"/>']].map(p => `<a href="#${p[0]}"><svg viewBox="0 0 84 84" aria-hidden="true">${p[3]}</svg>${p[1]}</a>`).join('');
 
@@ -40,10 +52,11 @@ function save(k, v) { DB.store.set(`tk_${k}_${DB.mode}`, v); }
 async function route() {
   leave?.(); leave = null;
   const id = location.hash.slice(1) || 'home', me = ++turn, p = PAGES.find(x => x[0] === id);
-  $$('#nav a').forEach(a => { const on = a.hash === '#' + id; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); if (on) { const n = a.parentNode; n.scrollLeft += a.getBoundingClientRect().left - n.getBoundingClientRect().left - 60; } });
+  $$('#nav a').forEach(a => { const on = a.hash === '#' + id; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   $$('#dock a').forEach(a => a.classList.toggle('on', a.hash === '#' + id || a.hash === '#home' && !PAGES.slice(0, 4).some(x => x[0] === id)));
   $$('.mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === DB.mode));
   $('#sbar').hidden = DB.mode !== 'pvp-season' || id === 'season'; document.body.classList.toggle('insea', !$('#sbar').hidden);
+  $$('#menu a').forEach(a => a.classList.toggle('on', a.hash === '#' + id)); shut(); fit(); EXTRA.page(id);
   document.title = (p ? p[1] + ' · ' : '') + 'Полевой журнал';
   scrollTo(0, 0);
   const live = () => me === turn;
@@ -56,14 +69,14 @@ function home(live) {
   <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#23282a"/><stop offset=".55" stop-color="#6d6a58"/><stop offset=".8" stop-color="#a08a5c"/></linearGradient><linearGradient id="fog" x2="0" y2="1"><stop stop-color="#0e0f0d" stop-opacity="0"/><stop offset="1" stop-color="#0e0f0d"/></linearGradient></defs>
   <rect width="1400" height="400" fill="url(#sky)"/><circle cx="1010" cy="232" r="42" fill="#d9c48d" opacity=".75"/>
   <path fill="#55564c" d="M0 270h60v-60h50v30h70v-80h36v80h60v40h90v-90h70v90h60v-50h110v50h80V130h16v150h40V150h16v130h120v-70h90v70h60V170h50v110h80v-50h120v50h122v120H0z"/>
-  <g stroke="#3b3d35" stroke-width="5" fill="none"><path d="M880 320V90M800 96h220M880 60v36M880 60l-80 36M880 60l140 36M1000 96v70M865 320l15-60 15 60"/></g>
+  ${EXTRA.roofs}<g stroke="#3b3d35" stroke-width="5" fill="none"><path d="M880 320V90M800 96h220M880 60v36M880 60l-80 36M880 60l140 36M1000 96v70M865 320l15-60 15 60"/></g>
   <path fill="#33352e" d="M0 310h90v-46h130v46h60v-70h26v-40h20v40h26v70h150v-54l40-24 40 24v54h170v-34h180v34h110v-60h34v-60h12v60h40v60h190v-40h82v130H0z"/>
   <path fill="#1c1d18" d="M0 340h330l20-30h120l20 30h470l16-22h60l10 22h354v60H0z"/>
   <g fill="#c9a75c"><path d="M112 226h8v10h-8zM190 180h8v10h-8zM410 210h8v10h-8zM548 262h12v12h-12zM706 290h10v8h-10zM1130 196h8v10h-8zM1190 250h8v10h-8z"/></g>
   <g stroke="#0e0f0d" stroke-width="3" fill="none"><path d="M0 372h1400M0 352h1400M40 338v62M200 338v62M360 338v62M520 338v62M680 338v62M840 338v62M1000 338v62M1160 338v62M1320 338v62"/></g>
-  <rect y="170" width="1400" height="230" fill="url(#fog)"/></svg>
-  <div><h1>Полевой журнал</h1><p>Карты, квесты, живые цены и убежище Escape from Tarkov. Отметки о ключах, заданиях и предметах сохраняются в вашем браузере.</p></div></section>
-  <div class="wrap"><a class="tile sea" href="#season"><svg viewBox="0 0 84 84" aria-hidden="true">${PAGES[8][3]}</svg><b id="sn">Сезон PvP</b><span id="sd">Правила, награды и подбор модификаторов</span></a><div class="tiles">${PAGES.slice(0, 8).map(p => `<a class="tile" href="#${p[0]}"><svg viewBox="0 0 84 84" aria-hidden="true">${p[3]}</svg><b>${p[1]}</b><span>${p[2]}</span></a>`).join('')}</div>
+  <rect y="170" width="1400" height="230" fill="url(#fog)"/>${EXTRA.hero}</svg>
+  <div><b class="nyo hi">${EXTRA.hello()}</b><h1>Полевой журнал</h1><p>Карты, квесты, живые цены и убежище Escape from Tarkov. Отметки о ключах, заданиях и предметах сохраняются в вашем браузере.</p></div></section>
+  <div class="wrap"><a class="tile sea" href="#season"><svg viewBox="0 0 84 84" aria-hidden="true">${PAGES[8][3]}</svg><b id="sn">Сезон PvP</b><span id="sd">Правила, награды и подбор модификаторов</span></a><div class="two">${PAGES.slice(9).map(p => `<a class="tile" href="#${p[0]}"><svg viewBox="0 0 84 84" aria-hidden="true">${p[3]}</svg><b>${p[1]}</b><span>${p[2]}</span></a>`).join('')}</div><div class="tiles">${PAGES.slice(0, 8).map(p => `<a class="tile" href="#${p[0]}"><svg viewBox="0 0 84 84" aria-hidden="true">${p[3]}</svg><b>${p[1]}</b><span>${p[2]}</span></a>`).join('')}</div>
   <div class="strip"><div class="panel"><h2>Серверы игры</h2><div id="st" class="dim">Проверяю</div></div><div class="panel"><h2>Обновление торговцев</h2><div id="rs" class="resets dim">Загружаю</div></div></div></div>`;
   DB.season().then(s => { if (live()) { $('#sn').textContent = 'Сезон ' + s.name; $('#sd').textContent = `Правила, награды и подбор модификаторов. До конца ${left(s.end)}`; } }).catch(() => {});
   DB.status().then(s => {
@@ -396,7 +409,7 @@ async function seasonPage(live) {
   draw();
 }
 
-const VIEW = { home, season: seasonPage, maps: mapsPage, quests: questsPage, market: marketPage, hideout: hideoutPage, keys: keysPage, ammo: ammoPage, bosses: bossesPage, crafts: craftsPage };
+const VIEW = { home, season: seasonPage, maps: mapsPage, quests: questsPage, market: marketPage, hideout: hideoutPage, keys: keysPage, ammo: ammoPage, bosses: bossesPage, crafts: craftsPage, videos: EXTRA.videos, guide: EXTRA.guide };
 $$('.mode button').forEach(b => b.onclick = () => { if (b.dataset.mode !== DB.mode) { DB.setMode(b.dataset.mode); if (b.dataset.mode === 'pvp-season' && (!location.hash || location.hash === '#home')) location.hash = 'season'; else route(); } });
 addEventListener('hashchange', route);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
