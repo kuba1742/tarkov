@@ -129,7 +129,7 @@ async function mapsPage(live) {
     view?.destroy(); const cfg = cfgOf(cur.key), el = $('#view'); el.innerHTML = ''; build();
     view = new MapView(el, cfg, tip); view.onMove = place; view.setMarks(marks());
     el.insertAdjacentHTML('beforeend', `<div class="zoom"><button data-z="1.5" aria-label="Приблизить">+</button><button data-z=".67" aria-label="Отдалить">−</button><button data-z="0" aria-label="Показать всю карту">⤢</button></div>${cfg.fl.length ? `<div class="floors">${[cfg.g, ...cfg.fl.map(f => f.n)].map((n, i) => `<button data-f="${i - 1}" class="${i ? '' : 'on'}">${esc(n)}</button>`).join('')}</div>` : ''}<div class="tip" id="tip" hidden></div>`);
-    $$('.zoom button').forEach(b => b.onclick = () => +b.dataset.z ? view.zoom(+b.dataset.z) : view.fit());
+    $$('.zoom button').forEach(b => b.onclick = () => view.glide(() => +b.dataset.z ? view.zoom(+b.dataset.z) : view.fit()));
     $$('.floors button').forEach(b => b.onclick = () => floor(+b.dataset.f));
     side();
     if (groups.quest.length) go(groups.quest[0]); else if (hot) { const m = groups.lock.find(x => x.key === hot); hot = null; if (m) go(m); }

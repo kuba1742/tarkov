@@ -134,35 +134,19 @@ function guide() {
 /* ---------- Новый год ---------- */
 // Без выбора пользователя включается само с 15 декабря по 14 января
 const now = new Date(), md = (now.getMonth() + 1) * 100 + now.getDate(), auto = md >= 1215 || md <= 114;
-let ny = store.get('tk_ny', null) ?? auto, raf = 0;
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let ny = store.get('tk_ny', null) ?? auto;
 const hello = () => now.getMonth() === 0 ? 'С Новым годом!' : 'С наступающим Новым годом!';
-const lights = document.createElement('div'); lights.className = 'gar'; lights.setAttribute('aria-hidden', 'true'); $('.top').append(lights);
-const snow = document.createElement('canvas'); snow.id = 'snow'; snow.setAttribute('aria-hidden', 'true'); document.body.append(snow);
 const drift = document.createElement('div'); drift.className = 'drift'; drift.setAttribute('aria-hidden', 'true');
 drift.innerHTML = `<svg viewBox="0 0 1400 118" preserveAspectRatio="xMidYMax slice">${[[60, .7], [130, 1], [215, .6], [420, .8], [980, .7], [1190, 1], [1280, .75], [1350, .55]].map(([x, s]) => `<g transform="translate(${x} 96) scale(${s})"><path fill="#26362a" d="M0-90l22 34H12l18 28H16l18 28h-68l18-28h-14l18-28h-10z"/><path fill="#dfe6e6" d="M0-90l13 20q-7 4-13 0t-13 0zM-18-43l8-13h20l8 13q-10 5-18 0t-18 0zM-25-14l9-14h32l9 14q-12 6-25 0t-25 0z"/></g>`).join('')}<path fill="#dfe6e6" d="M0 92q120-22 260-6t300-4 280 6 260-10 300 4v30H0z"/></svg>`;
 $('footer').before(drift);
-let F = [];
-function frame() {
-  raf = 0; if (!ny || calm.matches || document.hidden || document.body.dataset.page === 'maps') { snow.getContext('2d').clearRect(0, 0, snow.width, snow.height); return; }
-  const W = innerWidth, H = innerHeight, g = snow.getContext('2d');
-  if (snow.width !== W || snow.height !== H) { snow.width = W; snow.height = H; }
-  const n = Math.min(70, W / 16 | 0); while (F.length < n) F.push({ x: Math.random(), y: Math.random(), r: .8 + Math.random() * 1.900, p: Math.random() * 6 }); F.length = n;
-  g.clearRect(0, 0, W, H); g.fillStyle = '#e9eeee';
-  for (const f of F) { f.y += f.r * .55 / H; f.p += .012; if (f.y > 1.01) { f.y = -.01; f.x = Math.random(); } g.globalAlpha = .25 + f.r * .15; g.beginPath(); g.arc(f.x * W + Math.sin(f.p) * 12, f.y * H, f.r, 0, 7); g.fill(); }
-  raf = requestAnimationFrame(frame);
-}
-const run = () => { if (!raf) raf = requestAnimationFrame(frame); };
 function paint() {
   document.body.classList.toggle('ny', ny);
   $$('[data-ny]').forEach(b => { b.setAttribute('aria-pressed', ny); b.classList.toggle('on', ny); b.title = ny ? 'Выключить новогоднее оформление' : 'Включить новогоднее оформление'; const t = $('span', b); if (t) t.textContent = ny ? 'Выключить новогоднее оформление' : 'Включить новогоднее оформление'; });
-  if (ny) { const n = Math.ceil(innerWidth / 46); if (lights.children.length !== n) lights.innerHTML = '<i></i>'.repeat(n); }
-  run();
+  FX.winter(ny, document.body.dataset.page);
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-ny]')) { ny = !ny; store.set('tk_ny', ny); paint(); } });
-document.addEventListener('visibilitychange', run); addEventListener('resize', paint); calm.addEventListener?.('change', run);
 // Ёлка и снег на крышах для главной страницы
 const roofs = '<path class="nyo" fill="none" stroke="#cdd6d6" stroke-width="7" stroke-linecap="round" d="M3 268h54M63 208h44M113 238h64M183 158h30M219 238h54M283 278h84M373 188h64M443 278h54M503 228h104M613 278h74M690 128h10M713 278h34M750 148h12M767 278h116M893 208h84M983 268h54M1043 168h44M1093 278h74M1173 228h114"/>';
-const hero = `<g class="nyo"><g transform="translate(860 392)"><path fill="#2b4231" d="M0-232l46 70H24l42 58H38l54 62H-92l54-62h-28l42-58h-22z"/><path fill="#4b3a2a" d="M-9-42H9v22H-9z"/><path fill="none" stroke="#c9b27a" stroke-width="3" d="M-26-168q28 18 56-2M-46-112q50 28 98-4M-70-56q70 32 144-6"/><g class="bl"><circle cx="-14" cy="-161" r="6" fill="#d0523c"/><circle cx="18" cy="-162" r="6" fill="#e0b64a"/><circle cx="-30" cy="-103" r="7" fill="#5f9fc0"/><circle cx="6" cy="-97" r="7" fill="#d0523c"/><circle cx="38" cy="-107" r="7" fill="#e0b64a"/><circle cx="-50" cy="-48" r="8" fill="#e0b64a"/><circle cx="-10" cy="-40" r="8" fill="#5f9fc0"/><circle cx="32" cy="-44" r="8" fill="#d0523c"/><circle cx="62" cy="-56" r="7" fill="#7fb35a"/></g><path fill="#e8c65a" d="M0-262l7 17 18 1-14 12 5 18-16-10-16 10 5-18-14-12 18-1z"/></g><path fill="#4d5a5e" d="M0 378q160-10 340-5t330-3 260 4 220-7 250 5v28H0z"/></g>`;
+const hero = `<g class="nyo"><g class="nytree" transform="translate(860 392)"><path fill="#2b4231" d="M0-232l46 70H24l42 58H38l54 62H-92l54-62h-28l42-58h-22z"/><path fill="#4b3a2a" d="M-9-42H9v22H-9z"/><path fill="none" stroke="#c9b27a" stroke-width="3" d="M-26-168q28 18 56-2M-46-112q50 28 98-4M-70-56q70 32 144-6"/><g class="bl"><circle cx="-14" cy="-161" r="6" fill="#d0523c"/><circle cx="18" cy="-162" r="6" fill="#e0b64a"/><circle cx="-30" cy="-103" r="7" fill="#5f9fc0"/><circle cx="6" cy="-97" r="7" fill="#d0523c"/><circle cx="38" cy="-107" r="7" fill="#e0b64a"/><circle cx="-50" cy="-48" r="8" fill="#e0b64a"/><circle cx="-10" cy="-40" r="8" fill="#5f9fc0"/><circle cx="32" cy="-44" r="8" fill="#d0523c"/><circle cx="62" cy="-56" r="7" fill="#7fb35a"/></g><path fill="#e8c65a" d="M0-262l7 17 18 1-14 12 5 18-16-10-16 10 5-18-14-12 18-1z"/></g><path fill="#4d5a5e" d="M0 378q160-10 340-5t330-3 260 4 220-7 250 5v28H0z"/></g>`;
 window.EXTRA = { videos, guide, hero, roofs, hello, page(id) { document.body.dataset.page = id; paint(); } };
 })();

@@ -39,8 +39,16 @@ class MapView {
     const s = Math.max(this.min, Math.min(this.min * 60, this.s * k)); k = s / this.s;
     this.ox = x - (x - this.ox) * k; this.oy = y - (y - this.oy) * k; this.s = s; this.draw();
   }
+  // Плавно переходит к положению, которое задаёт f
+  glide(f) {
+    const a = [this.s, this.ox, this.oy]; f(); const b = [this.s, this.ox, this.oy]; cancelAnimationFrame(this.gl); if (!window.FX?.on) return;
+    const t = performance.now(), step = n => { const q = Math.min(1, Math.max(0, (n - t) / 280)), k = 1 - (1 - q) ** 3; [this.s, this.ox, this.oy] = a.map((v, i) => v + (b[i] - v) * k); this.draw(); if (q < 1) this.gl = requestAnimationFrame(step); };
+    [this.s, this.ox, this.oy] = a; this.gl = requestAnimationFrame(step);
+  }
   focus(p, s) {
-    if (!this.ready) this.fit();
+    if (!this.ready) this.fit(); this.selT = performance.now(); this.glide(() => this.aim(p, s));
+  }
+  aim(p, s) {
     const [x, y] = this.proj(p.x, p.z); this.s = Math.max(this.s, s || this.min * 9);
     this.ox = this.el.clientWidth / 2 - x * this.s; this.oy = this.el.clientHeight / 2 - y * this.s; this.draw();
   }
@@ -68,6 +76,8 @@ class MapView {
       if (m.t && z > (m.big ? 1.6 : 5)) { g.font = '13px Play,Tahoma,sans-serif'; g.lineWidth = 3.5; g.strokeStyle = '#0a0b09'; g.strokeText(m.t, x, y + R + 9); g.fillStyle = m.c; g.fillText(m.t, x, y + R + 9); }
     }
     g.globalAlpha = 1;
+    const q = (performance.now() - this.selT) / 600;
+    if (this.sel && q < 1 && window.FX?.on) { g.globalAlpha = 1 - q; g.strokeStyle = '#ffe9a8'; g.lineWidth = 3; g.beginPath(); g.arc(this.sel.x * s + ox, this.sel.y * s + oy, 10 + q * 34, 0, 7); g.stroke(); g.globalAlpha = 1; this.draw(); }
     const busy = [];
     if (this.labels !== false) for (const [x, zz, t, big] of this.cfg.lb) {
       if (!big && z < 4 || z < 1.3) continue;
@@ -86,7 +96,7 @@ class MapView {
   bind() {
     const P = new Map(), el = this.el; let moved = 0, dist = 0;
     const at = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    this.cv.addEventListener('pointerdown', e => { this.cv.setPointerCapture(e.pointerId); P.set(e.pointerId, at(e)); moved = 0; dist = 0; el.classList.add('drag'); });
+    this.cv.addEventListener('pointerdown', e => { cancelAnimationFrame(this.gl); this.cv.setPointerCapture(e.pointerId); P.set(e.pointerId, at(e)); moved = 0; dist = 0; el.classList.add('drag'); });
     this.cv.addEventListener('pointermove', e => {
       if (!P.has(e.pointerId)) { this.cv.style.cursor = this.at(...at(e)) ? 'pointer' : ''; return; }
       const o = P.get(e.pointerId), n = at(e); P.set(e.pointerId, n); moved += Math.abs(n[0] - o[0]) + Math.abs(n[1] - o[1]);
@@ -95,9 +105,9 @@ class MapView {
     });
     const up = e => { if (!P.delete(e.pointerId)) return; dist = 0; if (!P.size) { el.classList.remove('drag'); if (e.type === 'pointerup' && moved < 6) this.pick(this.at(...at(e))); } };
     this.cv.addEventListener('pointerup', up); this.cv.addEventListener('pointercancel', up);
-    this.cv.addEventListener('wheel', e => { e.preventDefault(); this.zoom(Math.exp(-e.deltaY * .0015), ...at(e)); }, { passive: false });
+    this.cv.addEventListener('wheel', e => { e.preventDefault(); cancelAnimationFrame(this.gl); this.zoom(Math.exp(-e.deltaY * .0015), ...at(e)); }, { passive: false });
   }
-  pick(m) { this.sel = m; this.draw(); this.onPick(m); }
+  pick(m) { this.sel = m; this.selT = performance.now(); this.draw(); this.onPick(m); }
   screen(m) { return [m.x * this.s + this.ox, m.y * this.s + this.oy]; }
-  destroy() { this.ro.disconnect(); cancelAnimationFrame(this.raf); }
+  destroy() { this.ro.disconnect(); cancelAnimationFrame(this.raf); cancelAnimationFrame(this.gl); }
 }
