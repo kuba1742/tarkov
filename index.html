@@ -21,6 +21,8 @@
 <header class="top">
   <a class="brand" href="#home"><b>Полевой журнал</b></a>
   <nav id="nav" aria-label="Разделы"></nav>
+  <div class="mr"><button id="more" aria-expanded="false" aria-controls="menu" hidden>Ещё <i></i></button><nav id="menu" aria-label="Другие разделы" hidden></nav></div>
+  <button class="nyt" data-ny aria-label="Новогоднее оформление"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M9 3.500l3 3 3-3M9 20.500l3-3 3 3M3 11l4-1.200L6 5.800M21 13l-4 1.200 1 4M21 11l-4-1.200 1-4M3 13l4 1.200-1 4"/></svg></button>
   <div class="mode" role="group" aria-label="Режим игры">
     <button data-mode="regular">PvP</button><button data-mode="pve">PvE</button><button data-mode="pvp-season">Сезон</button>
   </div>
@@ -29,6 +31,7 @@
 <main id="app"></main>
 <nav class="dock" id="dock" aria-label="Быстрое меню"></nav>
 <footer>
+  <p><button data-ny><span>Новогоднее оформление</span></button></p>
   <p>© 2026 kuba1742. Код и оформление сайта нельзя копировать и размещать на других сайтах без разрешения автора. На схемы карт действует их собственная лицензия.</p>
   <p>Некоммерческий фанатский сайт. Он не связан с Battlestate Games, права на игру и её материалы принадлежат правообладателям.</p>
   <p>Данные и цены: <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a>. Схемы карт: <a href="https://github.com/the-hideout/tarkov-dev-svg-maps" target="_blank" rel="noopener">Shebuka, tarkov-dev-svg-maps</a>, лицензия <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ru" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>, этажи разделены на отдельные файлы.</p>
@@ -36,6 +39,7 @@
 <script src="js/maps-config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/mapview.js"></script>
+<script src="js/extra.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
