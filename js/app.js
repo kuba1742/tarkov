@@ -35,7 +35,7 @@ function save(k, v) { DB.store.set(`tk_${k}_${DB.mode}`, v); }
 async function route() {
   leave?.(); leave = null;
   const id = location.hash.slice(1) || 'home', me = ++turn, p = PAGES.find(x => x[0] === id);
-  $$('#nav a').forEach(a => { const on = a.hash === '#' + id; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); if (on) a.parentNode.scrollLeft = a.offsetLeft - 80; });
+  $$('#nav a').forEach(a => { const on = a.hash === '#' + id; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); if (on) { const n = a.parentNode; n.scrollLeft += a.getBoundingClientRect().left - n.getBoundingClientRect().left - 60; } });
   $$('.mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === DB.mode));
   document.title = (p ? p[1] + ' · ' : '') + 'Полевой журнал';
   scrollTo(0, 0);

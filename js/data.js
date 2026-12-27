@@ -132,10 +132,11 @@ function change24(pts) {
   const last = pts.at(-1);
   if (!last || Date.now() - last.t > 2 * 864e5) return null;
   const goal = last.t - 864e5;
+  const v = x => x.min || x.avg;
   let best = null;
   for (const x of pts) if (x !== last && (!best || Math.abs(x.t - goal) < Math.abs(best.t - goal))) best = x;
-  if (!best || !best.avg || Math.abs(best.t - goal) > 6 * 36e5) return null;
-  return { from: best.avg, to: last.avg, pct: (last.avg - best.avg) / best.avg * 100 };
+  if (!best || !v(best) || Math.abs(best.t - goal) > 6 * 36e5) return null;
+  return { from: v(best), to: v(last), pct: (v(last) - v(best)) / v(best) * 100 };
 }
 
 window.DB = {
