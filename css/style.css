@@ -120,6 +120,26 @@ dialog::backdrop{background:#000a}
 .chart{width:100%;height:220px;display:block}
 
 @media(max-width:1000px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.split,.hs,.strip{grid-template-columns:minmax(0,1fr)}.list{max-height:46vh}.detail{position:static;max-height:none}.maps{grid-template-columns:minmax(0,1fr);height:auto}.view{height:62vh}.side{overflow:visible}}
-@media(max-width:1100px){table{font-size:14px}th,td{padding:6px}th,td small{font-size:13px}td small,th.num{white-space:normal}td .ic{width:36px;height:36px}}
+@media(max-width:1100px){table{font-size:14px}th,td{padding:6px}th,td small{font-size:13px}td small,th.num{white-space:normal}td:nth-child(2) small{white-space:nowrap}td .ic{width:36px;height:36px}}
 @media(max-width:720px){h1{font-size:28px}.top{flex-wrap:wrap;height:auto;padding:8px 12px 0;gap:8px}#nav{order:3;flex-basis:100%;height:42px}.brand{flex:1}.tile{min-height:140px;padding:10px}.tile svg{width:52px;height:52px}.tile b{font-size:18px}.tile span{font-size:14px;line-height:1.3}.base{grid-template-columns:repeat(3,minmax(0,1fr));padding:4px}.room{font-size:13px;padding:7px}.room img{width:32px;height:32px}.stack thead{display:none}.stack tr{display:block;padding:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--dim);text-align:left;flex:none}.stack td:first-child{display:block;text-align:left}.stack td:first-child::before{content:none}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+input,textarea,select,footer{-webkit-user-select:text;user-select:text}
+button,a,label,select{touch-action:manipulation}
+.view,.view *{-webkit-touch-callout:none}
+.list,.detail,.side,dialog{overscroll-behavior:contain}
+.top{padding-top:env(safe-area-inset-top);height:calc(54px + env(safe-area-inset-top))}
+.dock{display:none}
+@supports(height:1dvh){.maps{height:calc(100dvh - 54px)}}
+@media(hover:none){.tile:hover{background:var(--panel);color:var(--ink)}.tile:hover span{color:var(--dim)}.tile:active,.q:active,.key:active{background:var(--panel2)}}
+@media(pointer:coarse){button,select,input[type=text],input[type=search],input[type=number],.floors button,.mode button{min-height:44px}.q,.key,.lay{min-height:48px}.have button{width:44px;min-height:44px}.have input{min-height:44px;width:64px}.lay i{width:24px;height:24px}input[type=checkbox]{width:22px;height:22px}}
+@media(min-width:721px) and (max-width:1000px){.maps{height:auto}.view{height:60vh}#info{columns:2;column-gap:24px}#info>*{break-inside:avoid}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){.maps{height:auto}}
+@media(max-width:720px){.top{height:auto;padding:calc(6px + env(safe-area-inset-top)) 12px 6px}#nav{display:none}footer{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.dock{position:fixed;z-index:25;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#0a0b09;border-top:1px solid var(--line2);padding-bottom:env(safe-area-inset-bottom)}
+.dock a{display:grid;justify-items:center;gap:1px;padding:7px 2px 6px;color:var(--dim);text-decoration:none;font-size:13px}.dock svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:4}.dock a.on{background:var(--ink);color:#14150f}
+.floors{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.floors button{flex:none}.view{height:56vh}@supports(height:1svh){.view{height:56svh}}.wrap{padding:16px 12px 32px}.filters input[type=search],.filters select{flex:1 1 100%}#lv{flex:none}
+.it{flex-wrap:nowrap}.hs .it{flex-wrap:wrap}.hs .it>div{flex:1 1 60%}.have{margin-left:auto}.tr{flex-wrap:nowrap;overflow-x:auto;margin-inline:-12px;padding-inline:12px}.tr button{flex:none}
+dialog{width:100%;max-width:none;margin:auto 0 0;max-height:88vh;padding-bottom:calc(18px + env(safe-area-inset-bottom))}}
+@media(max-height:480px) and (orientation:landscape){.view{height:calc(100vh - 60px)}.hero>svg{height:190px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
