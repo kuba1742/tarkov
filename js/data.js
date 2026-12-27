@@ -72,7 +72,7 @@ const items = force => once('items', async () => {
 
 const maps = () => once('maps', async () => {
   const [d, t] = await withLang('maps');
-  const lc = d.lootContainers, skip = /tutorial|the-lab-dark|end-of-the-line/;
+  const lc = d.lootContainers, skip = /tutorial|the-lab-dark/;
   const list = Object.values(d.maps).filter(m => !skip.test(m.normalizedName)).map(m => ({
     id: m.id, key: m.normalizedName, name: t(m.name), dur: m.raidDuration, players: m.players, access: m.accessKeys || [],
     locks: (m.locks || []).map(l => ({ key: l.key, type: l.lockType, power: l.needsPower, p: l.position })),
@@ -87,6 +87,7 @@ const maps = () => once('maps', async () => {
     }))
   }));
   const mobs = Object.fromEntries(Object.values(d.mobs).map(m => [m.id, { id: m.id, name: t(m.name), img: m.imagePortraitLink, hp: (m.health || []).reduce((s, h) => s + h.max, 0) }]));
+  if (mobs.bossPovadyr) mobs.bossPovadyr.name = 'Поводырь';
   // Кого-то база ещё не перевела: служебные имена вида bossSomething не показываем как есть
   for (const m of Object.values(mobs)) if (/^(boss|follower)[A-Z]/.test(m.name)) m.name = m.name.replace(/^(boss|follower)/, '');
   return { list, mobs, byId: Object.fromEntries(list.map(m => [m.id, m])) };
@@ -130,6 +131,12 @@ const hideout = () => once('hideout', async () => {
 
 const crafts = () => once('crafts', async () => (await raw(mode + '/crafts')).data);
 const barters = () => once('barters', async () => (await raw(mode + '/barters')).data);
+// Сведения о сезоне общие для всех режимов
+const season = () => once('season', async () => {
+  const [d, ru, en] = await Promise.all(['', '_ru', '_en'].map(x => raw('pvp-season/season' + x))), t = k => (ru.data[k] ?? en.data[k] ?? '').trim();
+  const f = p => ({ id: p.id, n: t(p.name), d: t(p.description), pt: p.points || 0, ex: p.exclusiveToPerks || [], img: p.imageLink });
+  return { id: d.data.id, name: t(d.data.name), end: d.data.end, common: d.data.perks.common.map(f), own: d.data.perks.personal.map(f) };
+});
 const status = async () => (await raw('status')).data;
 
 // Настоящее изменение за 24 часа считается по истории цен предмета
@@ -155,7 +162,7 @@ function change24(pts, now) {
 }
 
 window.DB = {
-  store, traders, items, maps, tasks, hideout, crafts, barters, status, history, change24,
+  store, season, traders, items, maps, tasks, hideout, crafts, barters, status, history, change24,
   get mode() { return mode; },
   setMode(m) { mode = m; store.set('tk_mode', m); },
   refreshItems() { delete cache[mode + ':items']; return items(true); }

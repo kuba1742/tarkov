@@ -22,6 +22,8 @@ const PAGES = [
   ['bosses', 'Боссы', 'Шанс появления, здоровье и охрана', '<path d="M18 44q0-32 24-32t24 32l-6 10v14H24V54z"/><circle cx="33" cy="42" r="5"/><circle cx="51" cy="42" r="5"/>'],
   ['crafts', 'Крафт и бартер', 'Что выгодно делать прямо сейчас', '<path d="M12 72l34-34M40 22a16 16 0 0 1 22-10L50 24l10 10 12-12a16 16 0 0 1-22 22"/>']
 ];
+PAGES.push(['season', 'Сезон', 'Правила, награды и подбор модификаторов', '<path d="M42 8l28 10v24q0 22-28 34-28-12-28-34V18zM30 42l9 9 16-18"/>']);
+const cfgOf = k => MAPS[k] || Object.values(MAPS).find(c => c.alt.includes(k));
 $('#nav').innerHTML = PAGES.map(p => `<a href="#${p[0]}">${p[1]}</a>`).join('');
 
 $('#dock').innerHTML = [...PAGES.slice(0, 4), ['home', 'Ещё', '', '<path d="M14 24h56M14 42h56M14 60h56"/>']].map(p => `<a href="#${p[0]}"><svg viewBox="0 0 84 84" aria-hidden="true">${p[3]}</svg>${p[1]}</a>`).join('');
@@ -41,6 +43,7 @@ async function route() {
   $$('#nav a').forEach(a => { const on = a.hash === '#' + id; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); if (on) { const n = a.parentNode; n.scrollLeft += a.getBoundingClientRect().left - n.getBoundingClientRect().left - 60; } });
   $$('#dock a').forEach(a => a.classList.toggle('on', a.hash === '#' + id || a.hash === '#home' && !PAGES.slice(0, 4).some(x => x[0] === id)));
   $$('.mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === DB.mode));
+  $('#sbar').hidden = DB.mode !== 'pvp-season' || id === 'season'; document.body.classList.toggle('insea', !$('#sbar').hidden);
   document.title = (p ? p[1] + ' · ' : '') + 'Полевой журнал';
   scrollTo(0, 0);
   const live = () => me === turn;
@@ -60,8 +63,9 @@ function home(live) {
   <g stroke="#0e0f0d" stroke-width="3" fill="none"><path d="M0 372h1400M0 352h1400M40 338v62M200 338v62M360 338v62M520 338v62M680 338v62M840 338v62M1000 338v62M1160 338v62M1320 338v62"/></g>
   <rect y="170" width="1400" height="230" fill="url(#fog)"/></svg>
   <div><h1>Полевой журнал</h1><p>Карты, квесты, живые цены и убежище Escape from Tarkov. Отметки о ключах, заданиях и предметах сохраняются в вашем браузере.</p></div></section>
-  <div class="wrap"><div class="tiles">${PAGES.map(p => `<a class="tile" href="#${p[0]}"><svg viewBox="0 0 84 84" aria-hidden="true">${p[3]}</svg><b>${p[1]}</b><span>${p[2]}</span></a>`).join('')}</div>
+  <div class="wrap"><a class="tile sea" href="#season"><svg viewBox="0 0 84 84" aria-hidden="true">${PAGES[8][3]}</svg><b id="sn">Сезон PvP</b><span id="sd">Правила, награды и подбор модификаторов</span></a><div class="tiles">${PAGES.slice(0, 8).map(p => `<a class="tile" href="#${p[0]}"><svg viewBox="0 0 84 84" aria-hidden="true">${p[3]}</svg><b>${p[1]}</b><span>${p[2]}</span></a>`).join('')}</div>
   <div class="strip"><div class="panel"><h2>Серверы игры</h2><div id="st" class="dim">Проверяю</div></div><div class="panel"><h2>Обновление торговцев</h2><div id="rs" class="resets dim">Загружаю</div></div></div></div>`;
+  DB.season().then(s => { if (live()) { $('#sn').textContent = 'Сезон ' + s.name; $('#sd').textContent = `Правила, награды и подбор модификаторов. До конца ${left(s.end)}`; } }).catch(() => {});
   DB.status().then(s => {
     if (!live()) return; const bad = (s.currentStatuses || []).filter(x => x.status !== 0), g = s.generalStatus || {};
     $('#st').innerHTML = !bad.length && g.status === 0 ? '<span class="up">Всё работает</span>' : '<span class="down">Есть сбои:</span> ' + esc(bad.map(x => x.name).join(', ') || g.message || g.statusCode);
@@ -85,7 +89,6 @@ let jump = null; // квест или ключ, который надо пока
 async function mapsPage(live) {
   loading('Разворачиваю карты');
   const [M, I] = await Promise.all([DB.maps(), DB.items()]); if (!live()) return;
-  const cfgOf = k => MAPS[k] || Object.values(MAPS).find(c => c.alt.includes(k));
   const list = M.list.filter(m => cfgOf(m.key));
   const on = saved('layers', Object.fromEntries(LAYERS.map(l => [l[0], l[4]])));
   let cur = list.find(m => m.id === jump?.map) || list.find(m => m.key === saved('map', 'customs')) || list[0], min = saved('rare', 200000), view, groups;
@@ -180,7 +183,7 @@ async function questsPage(live) {
     if (q === 'sum') return summary(el);
     const bring = new Map(), hand = [], keys = new Set(q.keys); const add = (i, n) => i && bring.set(i, (bring.get(i) || 0) + n);
     for (const o of q.obj) { o.keys.forEach(g => g.forEach(k => keys.add(k))); if (o.type === 'mark') add(o.marker, o.pts.length > 1 ? 1 : o.n); if (o.type === 'plantItem' && o.items.length === 1) add(o.items[0], o.n); if (o.type === 'giveItem') hand.push(o); }
-    const mapsOf = [...new Set([q.map, ...q.obj.flatMap(o => o.maps)].filter(Boolean))].map(i => M.byId[i]).filter(m => m && !/night|21/.test(m.key)), pts = q.obj.flatMap(o => o.pts.map(p => p.m));
+    const mapsOf = [...new Set([q.map, ...q.obj.flatMap(o => o.maps)].filter(Boolean))].map(i => M.byId[i]).filter(m => m && !/night|21/.test(m.key) && cfgOf(m.key)), pts = q.obj.flatMap(o => o.pts.map(p => p.m));
     const prep = []; if (q.req.length) prep.push('Сначала выполните: ' + q.req.map(r => `<a href="#quests" data-go="${r.id}">${esc(Q.byId[r.id]?.name || '')}</a>`).join(', '));
     if (q.tl.length) prep.push('Уровень торговца: ' + q.tl.map(r => `${esc(T[r.id]?.name)} ${r.v}`).join(', '));
     if (keys.size) prep.push('Возьмите ключи: ' + [...keys].map(k => esc(I.map[k]?.n || '')).filter(Boolean).join(', ')); if (bring.size) prep.push('Возьмите в рейд: ' + [...bring].map(([i, n]) => esc(I.map[i]?.n || '') + (n > 1 ? ' ×' + n : '')).join(', '));
@@ -220,6 +223,7 @@ async function marketPage(live) {
   const f = { q: '', cat: '', sort: 'val', n: 40 }, kids = {}; for (const c of I.cats) (kids[c.parent || ''] ??= []).push(c);
   const used = new Set(I.list.flatMap(i => i.cats));
   app.innerHTML = `<div class="wrap"><h1>Барахолка</h1><p class="lead">Последняя цена, изменение за 24 часа, покупка и скупка у торговцев. Комиссия барахолки не вычтена. Нажмите на предмет, чтобы увидеть график.</p>
+  ${DB.mode === 'pvp-season' ? '<div class="note">В начале сезона барахолка закрыта. Она откроется, когда игроки вместе выполнят глобальное задание Миротворца, и торговля пойдёт за евро. Поэтому цен пока мало, здесь они пересчитаны в рубли. Цены торговцев показаны полностью.</div>' : ''}
   <div class="filters"><input type="search" id="q" placeholder="Поиск: LEDX, графическая карта, ключ" aria-label="Поиск предмета"><select id="ct" aria-label="Категория"><option value="">Все категории</option>${(kids[''] || []).filter(c => used.has(c.id)).sort((a, b) => a.name.localeCompare(b.name, 'ru')).map(c => `<option value="${c.id}">${esc(c.name)}</option>${(kids[c.id] || []).filter(k => used.has(k.id)).map(k => `<option value="${k.id}">— ${esc(k.name)}</option>`).join('')}`).join('')}</select>
   <select id="so" aria-label="Сортировка"><option value="val">Сначала дорогие</option><option value="slot">Дороже за ячейку</option><option value="up">Подорожали за 48 ч</option><option value="down">Подешевели за 48 ч</option><option value="flip">Выгоднее сдать торговцу</option></select><button id="rf">Обновить</button></div>
   <p class="dim" id="up"></p><table class="stack"><thead><tr><th>Предмет</th><th class="num">Барахолка</th><th class="num">За 24 часа</th><th class="num">Купить у торговца</th><th class="num">Продать торговцу</th><th>Где выгоднее продать</th></tr></thead><tbody id="tb"></tbody></table><p style="margin-top:12px"><button id="mr">Показать ещё</button></p></div><dialog id="dg"></dialog>`;
@@ -313,7 +317,7 @@ async function keysPage(live) {
   for (const q of Q.list) for (const k of new Set([...q.keys, ...q.obj.flatMap(o => o.keys.flat())])) (need[k] ??= []).push(q);
   const list = I.list.filter(i => i.types.includes('keys') || where[i.id]).sort((a, b) => b.val - a.val), f = { q: '', m: '', o: '' };
   app.innerHTML = `<div class="wrap"><h1>Ключи</h1><p class="lead">Отметьте ключи, которые у вас есть. Кнопка с названием карты покажет дверь.</p><div class="filters"><input type="search" id="q" placeholder="Название ключа" aria-label="Поиск ключа"><select id="mp" aria-label="Карта"><option value="">Все карты</option>${M.list.filter(m => m.locks.length).map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select><select id="ow" aria-label="Наличие"><option value="">Все ключи</option><option value="1">Есть у меня</option><option value="0">Нет у меня</option><option value="q">Нужны для квестов</option></select></div><table class="stack"><thead><tr><th>Ключ</th><th class="num">Цена</th><th class="num">Использований</th><th>Где открывает</th><th>Квесты</th></tr></thead><tbody id="tb"></tbody></table></div>`;
-  const draw = () => { const s = f.q.toLowerCase(); $('#tb').innerHTML = list.filter(i => (!s || i.q.includes(s)) && (!f.m || where[i.id]?.has(f.m)) && (!f.o || (f.o === 'q' ? need[i.id] : own.has(i.id) === (f.o === '1')))).map(i => `<tr><td><label class="it"><input type="checkbox" data-k="${i.id}" ${own.has(i.id) ? 'checked' : ''}>${icon(i)}<div>${esc(i.n)}<small>${esc(i.s)}</small></div></label></td><td class="num" data-l="Цена"><div>${rub(i.val)}</div></td><td class="num" data-l="Использований"><div>${i.uses || '—'}</div></td><td data-l="Где открывает"><div class="row">${[...(where[i.id]?.values() || [])].filter(m => !/night|21/.test(m.key)).map(m => `<button data-m="${m.id}" data-kk="${i.id}">${esc(m.name)}</button>`).join('') || '<span class="dim">нет в базе</span>'}</div></td><td data-l="Квесты"><div>${(need[i.id] || []).slice(0, 3).map(q => `<a href="#quests" data-q="${q.id}">${esc(q.name)}</a>`).join(', ') || '<span class="dim">—</span>'}</div></td></tr>`).join('') || '<tr><td colspan="5" class="dim">Ничего не нашлось.</td></tr>'; };
+  const draw = () => { const s = f.q.toLowerCase(); $('#tb').innerHTML = list.filter(i => (!s || i.q.includes(s)) && (!f.m || where[i.id]?.has(f.m)) && (!f.o || (f.o === 'q' ? need[i.id] : own.has(i.id) === (f.o === '1')))).map(i => `<tr><td><label class="it"><input type="checkbox" data-k="${i.id}" ${own.has(i.id) ? 'checked' : ''}>${icon(i)}<div>${esc(i.n)}<small>${esc(i.s)}</small></div></label></td><td class="num" data-l="Цена"><div>${rub(i.val)}</div></td><td class="num" data-l="Использований"><div>${i.uses || '—'}</div></td><td data-l="Где открывает"><div class="row">${[...(where[i.id]?.values() || [])].filter(m => !/night|21/.test(m.key)).map(m => cfgOf(m.key) ? `<button data-m="${m.id}" data-kk="${i.id}">${esc(m.name)}</button>` : `<span>${esc(m.name)}</span>`).join('') || '<span class="dim">нет в базе</span>'}</div></td><td data-l="Квесты"><div>${(need[i.id] || []).slice(0, 3).map(q => `<a href="#quests" data-q="${q.id}">${esc(q.name)}</a>`).join(', ') || '<span class="dim">—</span>'}</div></td></tr>`).join('') || '<tr><td colspan="5" class="dim">Ничего не нашлось.</td></tr>'; };
   $('#q').oninput = e => { f.q = e.target.value; draw(); }; $('#mp').onchange = e => { f.m = e.target.value; draw(); }; $('#ow').onchange = e => { f.o = e.target.value; draw(); };
   $('#tb').onchange = e => { const k = e.target.dataset.k; if (k) { e.target.checked ? own.add(k) : own.delete(k); save('keys', [...own]); } };
   $('#tb').onclick = e => { const m = e.target.closest('[data-m]'), a = e.target.closest('[data-q]'); if (m) { jump = { map: m.dataset.m, key: m.dataset.kk }; location.hash = 'maps'; } if (a) pickQuest = a.dataset.q; };
@@ -337,7 +341,7 @@ async function bossesPage(live) {
   const M = await DB.maps(); if (!live()) return; const B = {};
   for (const m of M.list) if (!/21$/.test(m.key)) for (const b of m.bosses) { const o = M.mobs[b.id]; if (!o || !/^boss|sectantPriest/.test(b.id)) continue; const k = o.name, e = B[k] ??= { ...o, maps: {} }, r = e.maps[m.name] ??= { m, ch: 0, loc: new Set(), esc: new Map() }; r.ch = Math.max(r.ch, b.ch); b.loc.forEach(l => l.n && r.loc.add(l.n)); b.esc.forEach(x => { const n = (x.a || []).map(a => a.count), nm = M.mobs[x.id]?.name; if (nm && n.length) r.esc.set(nm, [Math.min(...n), Math.max(...n)]); }); }
   const L = Object.values(B).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-  app.innerHTML = `<div class="wrap"><h1>Боссы</h1><p class="lead">Шанс появления за рейд и места, где они бывают. Нажмите на карту, чтобы открыть её.</p><div class="cards">${L.map(b => `<article class="panel"><div class="boss"><img loading="lazy" alt="" src="${url(b.img)}" onerror="this.onerror=null;this.src='${BLANK}'"><div><h2>${esc(b.name)}</h2><p class="dim">Здоровье: <b class="num hot">${nf.format(b.hp)}</b></p></div></div>${Object.entries(b.maps).map(([n, r]) => `<h3>${esc(n)}: ${Math.round(r.ch * 100)}%</h3><p>${r.loc.size ? '' : 'По всей карте'}${[...r.loc].slice(0, 6).map(esc).join(', ')}${r.loc.size > 6 ? ' и другие места' : ''}</p>${r.esc.size ? `<p class="dim">Охрана: ${[...r.esc].map(([x, [a, z]]) => `${esc(x)} ${a === z ? '×' + a : `${a}–${z}`}`).join(', ')}</p>` : ''}<button data-m="${r.m.id}">Открыть карту</button>`).join('')}</article>`).join('')}</div></div>`;
+  app.innerHTML = `<div class="wrap"><h1>Боссы</h1><p class="lead">Шанс появления за рейд и места, где они бывают. Нажмите на карту, чтобы открыть её.</p><div class="cards">${L.map(b => `<article class="panel"><div class="boss"><img loading="lazy" alt="" src="${url(b.img)}" onerror="this.onerror=null;this.src='${BLANK}'"><div><h2>${esc(b.name)}</h2><p class="dim">Здоровье: <b class="num hot">${nf.format(b.hp)}</b></p></div></div>${Object.entries(b.maps).map(([n, r]) => `<h3>${esc(n)}: ${Math.round(r.ch * 100)}%</h3><p>${r.loc.size ? '' : 'По всей карте'}${[...r.loc].slice(0, 6).map(esc).join(', ')}${r.loc.size > 6 ? ' и другие места' : ''}</p>${r.esc.size ? `<p class="dim">Охрана: ${[...r.esc].map(([x, [a, z]]) => `${esc(x)} ${a === z ? '×' + a : `${a}–${z}`}`).join(', ')}</p>` : ''}${cfgOf(r.m.key) ? `<button data-m="${r.m.id}">Открыть карту</button>` : ''}`).join('')}</article>`).join('')}</div></div>`;
   $$('[data-m]').forEach(b => b.onclick = () => { const o = saved('layers', Object.fromEntries(LAYERS.map(l => [l[0], l[4]]))); o.boss = 1; save('layers', o); jump = { map: b.dataset.m }; location.hash = 'maps'; });
 }
 
@@ -360,8 +364,47 @@ async function craftsPage(live) {
   $$('[data-k]').forEach(b => b.onclick = () => { f.k = b.dataset.k; f.pl = ''; f.n = 40; places(); draw(); }); $('#q').oninput = e => { f.q = e.target.value; f.n = 40; draw(); }; $('#pl').onchange = e => { f.pl = e.target.value; draw(); }; $('#so').onchange = e => { f.so = e.target.value; draw(); }; $('#mr').onclick = () => { f.n += 40; draw(); }; places(); draw();
 }
 
-const VIEW = { home, maps: mapsPage, quests: questsPage, market: marketPage, hideout: hideoutPage, keys: keysPage, ammo: ammoPage, bosses: bossesPage, crafts: craftsPage };
-$$('.mode button').forEach(b => b.onclick = () => { if (b.dataset.mode !== DB.mode) { DB.setMode(b.dataset.mode); route(); } });
+/* ---------- Сезон ---------- */
+const left = t => { const d = Math.ceil((t - Date.now()) / 864e5), a = d % 10, b = d % 100; return d < 1 ? 'меньше дня' : d + (a === 1 && b !== 11 ? ' день' : a > 1 && a < 5 && (b < 12 || b > 14) ? ' дня' : ' дней'); };
+// Текст относится к одному сезону: когда в базе появится следующий, блок скроется сам
+const NOTES = { '6ae4930d8814ccf1cd045e5b': { start: '26 декабря 2026', patch: '1.4.0.0', list: [
+  ['Персонаж с нуля', 'Для сезона создаётся отдельный персонаж на отдельных серверах. Основные персонажи PvP и PvE не сбрасываются.'],
+  ['Бойцы ООН на картах', 'ЧВК они не трогают, пока вы не зашли в их закрытую зону, не вскрыли их тайник, не проигнорировали предупреждение и не напали. По Диким стреляют сразу.'],
+  ['Выходы', 'Часть выходов открывается позже, для части нужно выполнить условие. Проверьте выход до рейда.'],
+  ['Барахолка', 'Закрыта, пока игроки сообща не выполнят глобальное задание Миротворца. Потом торговля идёт за евро, ограничений на выставление предметов меньше.'],
+  ['Страховка', 'Недоступна. Исключение одно: личный модификатор «Страховка Миротворца».'],
+  ['Дефицит', 'Медицины, еды, больших рюкзаков и взрывчатки мало. Часть продаёт Миротворец.'],
+  ['Боевой пропуск', 'Бесплатный, 11 страниц наград. Прогресс общий для PvP, PvE и сезона. Награды открываются за документы TerraGroup: их находят в рейдах и получают за сезонные задания.'],
+  ['Новое в обновлении', 'Карта «Конец пути», босс Поводырь, винтовки FAMAS и HK G3, GPS-навигатор, снаряжение магазинов на ходу.']],
+  src: [['Официальный анонс в Steam', 'https://steamcommunity.com/app/3932890/announcements/?l=russian'], ['Вики игры', 'https://escapefromtarkov.fandom.com/wiki/Season_2:_UNTAR_Control']] } };
+async function seasonPage(live) {
+  loading('Читаю сводку');
+  const s = await DB.season(); if (!live()) return; const N = NOTES[s.id], by = Object.fromEntries(s.own.map(p => [p.id, p]));
+  let pick = new Set(DB.store.get('tk_perks_' + s.id, []).filter(i => by[i])), f = '';
+  const pic = p => `<img class="ic" loading="lazy" alt="" src="${url(p.img)}" onerror="this.onerror=null;this.src='${BLANK}'">`, pt = n => (n > 0 ? '+' : '') + n;
+  app.innerHTML = `<div class="wrap"><h1>Сезон ${esc(s.name)}</h1><p class="lead">${N ? `Начался ${N.start} с обновлением ${N.patch}. ` : ''}Окончание по данным базы: ${new Date(s.end).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}, осталось ${left(s.end)}.</p>
+  ${DB.mode === 'pvp-season' ? '' : '<div class="row"><button id="sm">Включить сезонный режим сайта</button><span class="dim">Карты, квесты и цены станут сезонными</span></div>'}
+  ${N ? `<h3>Что нужно знать</h3><div class="cards">${N.list.map(x => `<div class="panel"><b>${x[0]}</b><p style="margin:6px 0 0" class="dim">${x[1]}</p></div>`).join('')}</div>` : ''}
+  <h3>Общие модификаторы, действуют на всех</h3><div class="cards">${s.common.map(p => `<div class="it panel">${pic(p)}<div>${esc(p.n)}<small>${esc(p.d)}</small></div></div>`).join('')}</div>
+  <h3>Подбор личных модификаторов</h3><p class="dim">Полезные тратят очки, вредные дают. Итог должен быть не меньше нуля. Нажимайте на модификаторы: сайт посчитает баланс и отметит несовместимые.</p>
+  <div class="bal" id="bl"></div><div class="row" id="fl">${[['', 'Все'], ['-', 'Полезные'], ['+', 'Вредные'], ['*', 'Выбранные']].map(x => `<button data-f="${x[0]}">${x[1]}</button>`).join('')}<button id="cl">Очистить</button></div><div class="cards perks" id="pk"></div>
+  ${N ? `<p class="dim" style="margin-top:18px">Источники: ${N.src.map(x => `<a href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a>`).join(', ')}, tarkov.dev. Отдельных сезонных заданий ООН в базе пока нет, они появятся в разделе «Квесты» сами.</p>` : ''}</div>`;
+  if ($('#sm')) $('#sm').onclick = () => { DB.setMode('pvp-season'); route(); };
+  const clash = p => [...pick].filter(i => i !== p.id && (p.ex.includes(i) || by[i].ex.includes(p.id)));
+  function draw() {
+    const sum = [...pick].reduce((a, i) => a + by[i].pt, 0);
+    $('#bl').innerHTML = `<b class="${sum < 0 ? 'down' : 'up'}">Баланс: ${pt(sum)}</b> <span>${pick.size ? sum < 0 ? `Не хватает ${-sum}: добавьте вредные модификаторы` : 'Набор подходит' : 'Пока ничего не выбрано'}</span>`;
+    $$('#fl [data-f]').forEach(b => b.classList.toggle('on', b.dataset.f === f));
+    $('#pk').innerHTML = s.own.filter(p => !f || (f === '*' ? pick.has(p.id) : f === '-' ? p.pt < 0 : p.pt > 0)).sort((a, b) => a.pt - b.pt || a.n.localeCompare(b.n, 'ru')).map(p => { const c = pick.has(p.id) ? [] : clash(p); return `<button class="it perk ${pick.has(p.id) ? 'on' : ''}" data-p="${p.id}" aria-pressed="${pick.has(p.id)}" ${c.length ? 'disabled' : ''}>${pic(p)}<div>${esc(p.n)}<small>${esc(p.d)}${c.length ? `<br>Несовместим: ${c.map(i => esc(by[i].n)).join(', ')}` : ''}</small></div><b class="num ${p.pt < 0 ? 'down' : 'up'}">${pt(p.pt)}</b></button>`; }).join('') || '<p class="dim">Пусто.</p>';
+  }
+  const keep = () => { DB.store.set('tk_perks_' + s.id, [...pick]); draw(); };
+  $('#pk').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { const i = b.dataset.p; pick.has(i) ? pick.delete(i) : pick.add(i); keep(); } };
+  $('#fl').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { f = b.dataset.f; draw(); } }; $('#cl').onclick = () => { pick = new Set(); keep(); };
+  draw();
+}
+
+const VIEW = { home, season: seasonPage, maps: mapsPage, quests: questsPage, market: marketPage, hideout: hideoutPage, keys: keysPage, ammo: ammoPage, bosses: bossesPage, crafts: craftsPage };
+$$('.mode button').forEach(b => b.onclick = () => { if (b.dataset.mode !== DB.mode) { DB.setMode(b.dataset.mode); if (b.dataset.mode === 'pvp-season' && (!location.hash || location.hash === '#home')) location.hash = 'season'; else route(); } });
 addEventListener('hashchange', route);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 route();
