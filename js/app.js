@@ -31,8 +31,8 @@ $('#menu').innerHTML = $('#nav').innerHTML;
 // Разделы, которым не хватило места в строке, уходят в меню «Ещё»
 function fit() {
   const nav = $('#nav'), L = $$('a', nav), more = $('#more'); L.forEach(a => a.hidden = false); more.hidden = true;
-  if (nav.scrollWidth > nav.clientWidth) { more.hidden = false; const W = nav.clientWidth; let x = 0; L.forEach(a => a.w = a.offsetWidth); L.forEach(a => { x += a.w; a.hidden = x > W; }); }
-  $$('#menu a').forEach((a, i) => { a.hidden = !L[i].hidden; }); const h = L.find(a => a.hidden && a.classList.contains('on')); more.classList.toggle('on', !!h); more.firstChild.data = (h ? h.textContent : 'Ещё') + ' ';
+  if (nav.scrollWidth > nav.clientWidth) { more.hidden = false; L.forEach(a => a.w = a.offsetWidth); const cut = () => { const W = nav.clientWidth; let x = 0; L.forEach(a => { x += a.w; a.hidden = x > W; }); const h = L.find(a => a.hidden && a.classList.contains('on')); more.classList.toggle('on', !!h); more.firstChild.data = (h ? h.textContent : 'Ещё') + ' '; }; cut(); cut(); }
+  $$('#menu a').forEach((a, i) => { a.hidden = !L[i].hidden; });
 }
 const shut = () => { $('#menu').hidden = true; $('#more').setAttribute('aria-expanded', false); };
 $('#more').onclick = e => { e.stopPropagation(); const o = $('#menu').hidden; $('#menu').hidden = !o; $('#more').setAttribute('aria-expanded', o); };
